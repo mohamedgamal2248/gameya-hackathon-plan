@@ -11,3 +11,9 @@ coverage/
 # Amplify local artifacts
 amplify_outputs*
 .amplify/
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+
+.secrets/
+/amplify.local.json
