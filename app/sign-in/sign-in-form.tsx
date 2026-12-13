@@ -29,7 +29,10 @@ export function SignInForm() {
     const { error } = await backend().auth.signIn.email({ email, password: String(form.get("password")) });
     if (error) {
       if (error.code === "EMAIL_NOT_VERIFIED") {
-        await backend().auth.resendVerificationEmail({ email, callbackURL: `${window.location.origin}${next}` });
+        await backend().auth.resendVerificationEmail({
+          email,
+          callbackURL: `${window.location.origin}/sign-in?verified=1&next=${encodeURIComponent(next)}`,
+        });
       }
       setError(arabicError(error));
       setBusy(false);

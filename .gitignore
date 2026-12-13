@@ -17,3 +17,6 @@ next-env.d.ts
 
 .secrets/
 /amplify.local.json
+
+# e2e scratch files
+docs/screenshots/.*

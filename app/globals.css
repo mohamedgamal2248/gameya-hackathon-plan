@@ -30,6 +30,14 @@ body {
   font-feature-settings: "kern";
 }
 
+/* File names inside Arabic sentences. */
+.ltr-inline {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
 /* Hex strings and ids read left-to-right even inside RTL text. */
 .ltr-code {
   direction: ltr;

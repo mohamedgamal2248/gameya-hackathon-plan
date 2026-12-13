@@ -27,8 +27,8 @@ export function ActiveView() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" disabled={cycleNumber <= 1} onClick={() => setCycleNumber((n) => n - 1)} aria-label="الشهر اللي فات">
-          → اللي فات
+        <Button variant="ghost" disabled={cycleNumber <= 1} onClick={() => setCycleNumber((n) => n - 1)} className="whitespace-nowrap !px-3" aria-label="الشهر اللي فات">
+          → السابق
         </Button>
         <div className="text-center">
           <div className="font-bold text-lg">
@@ -38,8 +38,8 @@ export function ActiveView() {
             {formatMonth(cycle.due_date)} {isCurrent && "· الشهر الحالي"}
           </div>
         </div>
-        <Button variant="ghost" disabled={cycleNumber >= cycles.length} onClick={() => setCycleNumber((n) => n + 1)} aria-label="الشهر الجاي">
-          الجاي ←
+        <Button variant="ghost" disabled={cycleNumber >= cycles.length} onClick={() => setCycleNumber((n) => n + 1)} className="whitespace-nowrap !px-3" aria-label="الشهر الجاي">
+          التالي ←
         </Button>
       </div>
 
@@ -235,7 +235,7 @@ function PaymentRow({
         <div className="flex flex-wrap gap-2">
           {payment.receipt_key && (
             <Button variant="ghost" className="!px-3 !py-1.5 text-sm" onClick={showReceipt}>
-              الإيصال
+              شوف الإيصال
             </Button>
           )}
           {canManage && payment.status !== "confirmed" && (

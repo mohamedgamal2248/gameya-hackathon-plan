@@ -64,8 +64,8 @@ function Loader({ userId, children }: { userId: string; children: ReactNode }) {
           {formatMoney(circle.monthly_amount * circle.member_count)}
         </p>
       </div>
-      <nav className="mb-6 -mx-4 px-4 overflow-x-auto">
-        <ul className="flex gap-2 min-w-max border-b border-ink/10">
+      <nav className="mb-6">
+        <ul className="grid grid-cols-4 border-b border-ink/10 text-center text-sm sm:text-base">
           {tabs.map((t) => {
             const active = pathname === t.href;
             return (
@@ -73,7 +73,7 @@ function Loader({ userId, children }: { userId: string; children: ReactNode }) {
                 <Link
                   href={t.href}
                   aria-current={active ? "page" : undefined}
-                  className={`block px-4 py-2.5 font-medium border-b-2 -mb-px ${
+                  className={`block px-1 py-2.5 font-medium border-b-2 -mb-px leading-tight ${
                     active ? "border-brand-700 text-brand-800" : "border-transparent text-ink/60 hover:text-ink"
                   }`}
                 >

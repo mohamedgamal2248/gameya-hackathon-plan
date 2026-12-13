@@ -31,8 +31,8 @@ export function SignUpForm() {
       email,
       password,
       name,
-      // The verification link brings them back here, signed in.
-      callbackURL: `${window.location.origin}${next}`,
+      // The verification link lands on sign-in ("your email is confirmed"), which then continues to `next`.
+      callbackURL: `${window.location.origin}/sign-in?verified=1&next=${encodeURIComponent(next)}`,
     });
     setBusy(false);
     if (error) return setError(arabicError(error));

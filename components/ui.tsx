@@ -30,7 +30,9 @@ export function ExternalButton({ variant = "primary", className = "", ...props }
 }
 
 export function Card({ className = "", ...props }: ComponentProps<"section">) {
-  return <section className={`rounded-2xl bg-white border border-ink/5 shadow-sm p-5 sm:p-6 ${className}`} {...props} />;
+  // A caller's own background replaces the white one (two bg- utilities would fight over CSS order).
+  const background = /(^|\s)bg-/.test(className) ? "" : "bg-white";
+  return <section className={`rounded-2xl ${background} border border-ink/5 shadow-sm p-5 sm:p-6 ${className}`} {...props} />;
 }
 
 export function PageTitle({ title, subtitle, action }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode }) {

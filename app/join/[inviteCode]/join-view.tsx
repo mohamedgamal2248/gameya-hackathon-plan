@@ -29,6 +29,10 @@ export function JoinView() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (state.status === "needs-profile") router.replace(`/onboarding?next=${encodeURIComponent(`/join/${inviteCode}`)}`);
+  }, [state.status, inviteCode, router]);
+
+  useEffect(() => {
     if (state.status === "loading") return;
     (async () => {
       const { data, error } = await backend().rpc("circle_invite_preview", { p_invite_code: inviteCode });
