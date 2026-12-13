@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- test harness reads loosely typed Data API rows */
 // End-to-end RLS and business-rule checks, run as real users through the Data API.
 // Local stack or a preview deployment only, never production: it signs up 5 test users.
 //
@@ -30,11 +31,31 @@ const empty = (r: Res) => r.error === null && Array.isArray(r.data) && r.data.le
 const errHas = (r: Res, text: string) =>
   r.error !== null && `${r.error.code} ${r.error.message} ${r.error.details}`.includes(text);
 
+// Local stack only: email verification is required, so open the link Mailpit caught.
+const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
+async function verifyEmail(email: string) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const list = await (await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const id = list.messages?.[0]?.ID;
+    if (id) {
+      const msg = await (await fetch(`${mailpit}/api/v1/message/${id}`)).json();
+      const link = String(msg.Text).match(/https?:\/\/\S*verify-email\S*/)?.[0];
+      if (!link) throw new Error(`no verification link for ${email}`);
+      const res = await fetch(link, { redirect: "manual" });
+      if (res.status >= 400) throw new Error(`verify ${email}: ${res.status}`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no verification email for ${email}`);
+}
+
 async function user(tag: string): Promise<{ c: Client; id: string; email: string }> {
   const c = createClientFromEnv();
   const email = `check-${tag}-${run}@example.com`;
   const up = await c.auth.signUp.email({ email, password: password!, name: tag });
   if (up.error) throw new Error(`sign-up ${tag}: ${up.error.message}`);
+  await verifyEmail(email);
   const inn = await c.auth.signIn.email({ email, password: password! });
   if (inn.error) throw new Error(`sign-in ${tag}: ${inn.error.message}`);
   const { data } = await c.auth.getSession();

@@ -1,26 +1,44 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-brand-50: #ecfdf6;
+  --color-brand-100: #d1fae8;
+  --color-brand-200: #a7f3d4;
+  --color-brand-500: #10a372;
+  --color-brand-600: #07875e;
+  --color-brand-700: #066c4d;
+  --color-brand-800: #08563f;
+  --color-brand-900: #084735;
+  --color-gold-100: #fdf3d7;
+  --color-gold-400: #f2b93b;
+  --color-gold-500: #e09d16;
+  --color-ink: #13201b;
+  --color-sand: #faf8f3;
+}
+
+html {
+  background: var(--color-sand);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-feature-settings: "kern";
+}
+
+/* Hex strings and ids read left-to-right even inside RTL text. */
+.ltr-code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold-400);
+  outline-offset: 2px;
 }
