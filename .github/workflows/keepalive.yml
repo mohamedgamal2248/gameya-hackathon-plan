@@ -1,0 +1,32 @@
+# Keeps the deployed backend from being paused for inactivity on the free plan
+# (it pauses after 7 days without use). This is a mitigation, not a guarantee:
+# a backend that runs out of its monthly free usage is paused anyway.
+#
+# Setup (repository Settings > Secrets and variables > Actions > Variables):
+#   GAM3EYTI_BACKEND_URL          backend endpoint from the deploy output
+#   GAM3EYTI_PUBLISHABLE_KEY      publishable key (public by design, not a secret)
+# The workflow does nothing until both variables are set.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "17 9 */2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.GAM3EYTI_BACKEND_URL != '' && vars.GAM3EYTI_PUBLISHABLE_KEY != '' }}
+    steps:
+      - name: Call a public read-only function
+        env:
+          API: ${{ vars.GAM3EYTI_BACKEND_URL }}
+          KEY: ${{ vars.GAM3EYTI_PUBLISHABLE_KEY }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/rest/rpc/circle_invite_preview" \
+            -H "apikey: $KEY" -H 'content-type: application/json' \
+            -d '{"p_invite_code":"keepalive-ping"}')
+          echo "HTTP $code"
+          test "$code" = "200"
