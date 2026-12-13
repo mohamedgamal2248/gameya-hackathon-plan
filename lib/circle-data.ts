@@ -37,7 +37,14 @@ export type Payment = {
   claimed_at: string | null;
   confirmed_at: string | null;
 };
-export type CircleBundle = { circle: Circle; members: Member[]; cycles: Cycle[]; payments: Payment[] };
+export type SwapRequest = {
+  id: string;
+  from_membership_id: string;
+  to_membership_id: string;
+  status: "awaiting_peer" | "awaiting_organizer" | "approved" | "rejected" | "cancelled";
+  created_at: string;
+};
+export type CircleBundle = { circle: Circle; members: Member[]; cycles: Cycle[]; payments: Payment[]; swaps: SwapRequest[] };
 
 function must<T>(res: { data: T | null; error: unknown }): T {
   if (res.error) throw res.error;
@@ -49,16 +56,18 @@ export async function loadCircle(id: string): Promise<CircleBundle | null> {
   const b = backend();
   const circle = must(await b.from("circles").select("*").eq("id", id).maybeSingle()) as Circle | null;
   if (!circle) return null;
-  const [members, cycles, payments] = await Promise.all([
+  const [members, cycles, payments, swaps] = await Promise.all([
     b.from("memberships").select("id, user_id, role, payout_order, join_nonce, joined_at, profiles(display_name, phone)").eq("circle_id", id).order("joined_at"),
     b.from("cycles").select("id, cycle_number, due_date, recipient_membership_id").eq("circle_id", id).order("cycle_number"),
     b.from("payments").select("id, cycle_id, membership_id, status, receipt_key, claimed_at, confirmed_at").eq("circle_id", id),
+    b.from("swap_requests").select("id, from_membership_id, to_membership_id, status, created_at").eq("circle_id", id).order("created_at"),
   ]);
   return {
     circle: { ...circle, monthly_amount: Number(circle.monthly_amount) },
     members: must(members) as unknown as Member[],
     cycles: must(cycles) as Cycle[],
     payments: must(payments) as Payment[],
+    swaps: must(swaps) as SwapRequest[],
   };
 }
 

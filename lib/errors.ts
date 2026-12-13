@@ -24,6 +24,13 @@ const messages: Record<string, string> = {
   only_payer_sets_receipt: "صاحب الدفعة بس هو اللي يرفع الإيصال.",
   receipt_not_found: "الإيصال مش موجود.",
   invalid_transition: "مينفعش تغيّر حالة الدفعة بالشكل ده.",
+  not_a_member: "انت مش عضو في الجمعية دي.",
+  invalid_swap_target: "اختار عضو تاني في نفس الجمعية.",
+  turn_already_due: "الدور ده جه معاده خلاص ومينفعش يتبدل.",
+  swap_already_open: "فيه طلب تبديل مفتوح لواحد منكم. خلّصوه الأول.",
+  only_swap_peer: "العضو التاني بس هو اللي يوافق على التبديل.",
+  only_swap_requester: "صاحب الطلب بس هو اللي يلغيه.",
+  swap_not_open: "الطلب ده اتقفل خلاص.",
 };
 
 export type BackendError = { code?: string; message?: string; status?: number } | null | undefined;

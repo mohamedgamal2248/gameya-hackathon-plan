@@ -151,6 +151,42 @@ try {
   await karim.page.getByText("الشهر الحالي").first().waitFor();
   await karim.page.screenshot({ path: `${shots}/11-schedule.png`, fullPage: true });
 
+  step("two members swap turns (both agree + organizer approves), draw still verifies");
+  const circlePath = new URL(organizer.page.url()).pathname;
+  let requester: Person | undefined;
+  for (const p of [mona, karim, organizer]) {
+    await p.page.goto(`${app}${circlePath}/schedule`);
+    await p.page.getByText("تبديل الأدوار").waitFor();
+    const select = p.page.getByLabel("العضو اللي عايز تبدّل معاه");
+    if ((await select.count()) && (await select.locator("option").count()) > 1) {
+      await select.selectOption({ index: 1 });
+      await p.page.getByRole("button", { name: "اطلب تبديل" }).click();
+      await p.page.getByText(/مستني موافقة/).waitFor();
+      requester = p;
+      break;
+    }
+  }
+  if (!requester) throw new Error("nobody could request a swap");
+  for (const p of [mona, karim, organizer].filter((x) => x !== requester)) {
+    await p.page.goto(`${app}${circlePath}/schedule`);
+    await p.page.getByText("تبديل الأدوار").waitFor();
+    const accept = p.page.getByRole("button", { name: "موافق", exact: true });
+    if (await accept.count()) {
+      await accept.click();
+      break;
+    }
+  }
+  await organizer.page.goto(`${app}${circlePath}/schedule`);
+  await organizer.page.getByText("تبديل الأدوار").waitFor();
+  const approve = organizer.page.getByRole("button", { name: "اعتمد التبديل" });
+  if (await approve.count()) await approve.click();
+  await organizer.page.getByText(/مستني موافقة/).waitFor({ state: "detached" });
+  await organizer.page.screenshot({ path: `${shots}/12-swap.png`, fullPage: true });
+  await mona.page.goto(`${app}${circlePath}/verify-draw`);
+  await mona.page.getByText("القرعة سليمة").waitFor();
+  await mona.page.getByText(/تبديل بعد القرعة/).waitFor();
+  await mona.page.screenshot({ path: `${shots}/13-verify-after-swap.png`, fullPage: true });
+
   console.log("\nE2E passed. Test users:", [organizer, mona, karim].map((p) => p.email).join(", "));
 } catch (e) {
   for (const p of people) {

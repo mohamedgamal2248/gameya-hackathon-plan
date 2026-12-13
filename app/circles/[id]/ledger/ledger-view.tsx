@@ -28,6 +28,16 @@ function describe(e: Row, byMembership: Map<string, Member>, byUser: Map<string,
       return `${actor} أكد استلام قسط ${subject} عن ${cycle}.`;
     case "payment_rejected":
       return `${actor} قال إن قسط ${subject} عن ${cycle} موصلش.`;
+    case "swap_requested":
+      return `${actor} طلب يبدّل دوره مع ${memberName(byMembership.get(String(p.to_membership_id)))}.`;
+    case "swap_accepted":
+      return `${actor} وافق على طلب التبديل.`;
+    case "swap_approved":
+      return `اتعمل التبديل: ${memberName(byMembership.get(String(p.from_membership_id)))} بقى رقم ${formatNumber(Number(p.from_new_order))}، و${memberName(byMembership.get(String(p.to_membership_id)))} بقى رقم ${formatNumber(Number(p.to_new_order))}.`;
+    case "swap_rejected":
+      return `${actor} رفض طلب التبديل.`;
+    case "swap_cancelled":
+      return `${actor} لغى طلب التبديل.`;
     default:
       return e.event_type;
   }

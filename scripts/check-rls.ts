@@ -181,6 +181,37 @@ check("organizer cannot update ledger", errHas((await A.c.from("ledger_events").
 check("organizer cannot delete ledger", errHas((await A.c.from("ledger_events").delete().eq("circle_id", circleId)) as Res, "42501"));
 check("outsider cannot read ledger", empty((await D.c.from("ledger_events").select("id").eq("circle_id", circleId)) as Res));
 
+console.log("swaps");
+const ms = ((await A.c.from("memberships").select("id, user_id, payout_order").eq("circle_id", circleId)) as any).data as { id: string; user_id: string; payout_order: number }[];
+const mOf = (u: { id: string }) => ms.find((m) => m.user_id === u.id)!;
+const orderBefore = new Map(ms.map((m) => [m.id, m.payout_order]));
+check("outsider cannot request a swap", errHas((await D.c.rpc("request_swap", { p_circle_id: circleId, p_to_membership_id: mOf(C).id })) as Res, "not_a_member"));
+const req = (await B.c.rpc("request_swap", { p_circle_id: circleId, p_to_membership_id: mOf(C).id })) as Res;
+check("B asks C to swap", ok(req), req.error);
+check("only one open swap per member", errHas((await B.c.rpc("request_swap", { p_circle_id: circleId, p_to_membership_id: mOf(A).id })) as Res, "swap_already_open"));
+check("cannot insert swap rows directly", errHas((await B.c.from("swap_requests").insert({ circle_id: circleId, from_membership_id: mOf(B).id, to_membership_id: mOf(C).id })) as Res, "42501"));
+check("organizer cannot accept for C", errHas((await A.c.rpc("respond_swap", { p_request_id: req.data, p_accept: true })) as Res, "only_swap_peer"));
+check("C accepts", ok((await C.c.rpc("respond_swap", { p_request_id: req.data, p_accept: true })) as Res));
+check("member cannot approve", errHas((await B.c.rpc("decide_swap", { p_request_id: req.data, p_approve: true })) as Res, "only_organizer"));
+check("order unchanged before organizer approves", ((await B.c.from("memberships").select("payout_order").eq("id", mOf(B).id).single()) as any).data.payout_order === orderBefore.get(mOf(B).id));
+check("organizer approves", ok((await A.c.rpc("decide_swap", { p_request_id: req.data, p_approve: true })) as Res));
+const after2 = ((await B.c.from("memberships").select("id, payout_order").eq("circle_id", circleId)) as any).data as { id: string; payout_order: number }[];
+const po = new Map(after2.map((m) => [m.id, m.payout_order]));
+check("B and C traded turns", po.get(mOf(B).id) === orderBefore.get(mOf(C).id) && po.get(mOf(C).id) === orderBefore.get(mOf(B).id) && po.get(mOf(A).id) === orderBefore.get(mOf(A).id));
+const cyc2 = ((await B.c.from("cycles").select("cycle_number, recipient_membership_id").eq("circle_id", circleId)) as any).data as { cycle_number: number; recipient_membership_id: string }[];
+check("cycle recipients follow the swap", cyc2.every((c) => po.get(c.recipient_membership_id) === c.cycle_number));
+const req2 = (await C.c.rpc("request_swap", { p_circle_id: circleId, p_to_membership_id: mOf(A).id })) as Res;
+check("organizer taking part approves by accepting", ok((await A.c.rpc("respond_swap", { p_request_id: req2.data, p_accept: true })) as Res) &&
+  ((await A.c.from("swap_requests").select("status").eq("id", req2.data as string).single()) as any).data.status === "approved");
+const ledger2 = ((await B.c.from("ledger_events").select("*").eq("circle_id", circleId).order("id")) as any).data as LedgerRow[];
+check("ledger still verifies after swaps", (await verifyLedger(ledger2)).ok);
+const drawEvent = ledger2.find((e) => e.event_type === "draw")!.payload as { order: string[] };
+const reverify = await verifyDraw({
+  circleId, commitment: after.draw_commitment, serverSeed: after.draw_server_seed,
+  members: members.map((m) => ({ membershipId: m.id, joinNonce: m.join_nonce })), recordedOrder: drawEvent.order,
+});
+check("original draw still verifies against the ledger", reverify.orderMatches && reverify.commitmentMatches);
+
 console.log("signed out");
 const anon = createClientFromEnv();
 check("anon reads no circles", !ok((await anon.from("circles").select("id")) as Res) || empty((await anon.from("circles").select("id")) as Res));

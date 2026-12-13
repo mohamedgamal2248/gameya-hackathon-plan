@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Spinner } from "@/components/ui";
+import { backend } from "@/lib/backend";
 import { recallNonce, memberName } from "@/lib/circle-data";
 import { verifyDraw, type VerifyReport } from "@/lib/draw/draw";
 import { formatDateTime, formatNumber, shortHex } from "@/lib/format";
@@ -25,6 +26,7 @@ export function VerifyView() {
   const [report, setReport] = useState<VerifyReport | null>(null);
   const [runs, setRuns] = useState(0);
   const [myNonce, setMyNonce] = useState<string | null>(null);
+  const [swapEvents, setSwapEvents] = useState<{ from_membership_id: string; to_membership_id: string; from_new_order: number; to_new_order: number }[]>([]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is browser-only
@@ -35,7 +37,17 @@ export function VerifyView() {
     if (circle.status === "forming" || !circle.draw_server_seed) return;
     let cancelled = false;
     (async () => {
-      const recorded = [...members].sort((a, b) => (a.payout_order ?? 0) - (b.payout_order ?? 0)).map((m) => m.id);
+      // Compare against the order the draw itself recorded in the append-only ledger:
+      // approved swaps change payout_order later, and each one is its own ledger event.
+      const { data } = await backend()
+        .from("ledger_events")
+        .select("event_type, payload")
+        .eq("circle_id", circle.id)
+        .in("event_type", ["draw", "swap_approved"])
+        .order("id");
+      const events = (data ?? []) as { event_type: string; payload: Record<string, unknown> }[];
+      const recorded = (events.find((e) => e.event_type === "draw")?.payload.order as string[] | undefined) ?? [];
+      if (!cancelled) setSwapEvents(events.filter((e) => e.event_type === "swap_approved").map((e) => e.payload as never));
       const r = await verifyDraw({
         circleId: circle.id,
         commitment: circle.draw_commitment,
@@ -98,8 +110,21 @@ export function VerifyView() {
             }
           />
           <Check ok={report.finalSeedMatches} title="الـ seed النهائي متحسب صح" detail="من الرقم السري ومساهمات كل الأعضاء مع بعض." />
-          <Check ok={report.orderMatches} title="ترتيب القبض مطابق" detail="الترتيب المتسجل هو نفسه اللي طلع من الحساب." />
+          <Check ok={report.orderMatches} title="ترتيب القرعة مطابق" detail="الترتيب اللي القرعة سجّلته في السجل هو نفسه اللي طلع من الحساب." />
         </ul>
+        {swapEvents.length > 0 && (
+          <div className="mt-3 rounded-xl bg-gold-100/50 p-4 text-sm">
+            <p className="font-semibold">اتعمل {formatNumber(swapEvents.length)} تبديل بعد القرعة، بموافقة الطرفين والمنظّم:</p>
+            <ul className="mt-2 space-y-1">
+              {swapEvents.map((e, i) => (
+                <li key={i}>
+                  {memberName(byId.get(e.from_membership_id))} ⇄ {memberName(byId.get(e.to_membership_id))} (بقوا رقم {formatNumber(Number(e.from_new_order))} و
+                  {formatNumber(Number(e.to_new_order))})
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <Button variant="secondary" className="mt-3" onClick={() => setRuns((n) => n + 1)}>
           🔁 احسبها تاني
         </Button>
